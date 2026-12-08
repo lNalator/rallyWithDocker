@@ -6,7 +6,7 @@
 
 **Schedule group meetings, without the back-and-forth**
 
-[**Website**](https://rallly.co) · [**Documentation**](https://support.rallly.co) · [**Discord**](https://discord.gg/uzg4ZcHbuM)
+[**Website**](https://rallly.co) · [**Documentation**](https://support.rallly.co) · [**Authentik**](docs/authentification-oidc-authentik.md) · [**Discord**](https://discord.gg/uzg4ZcHbuM)
 
 [![Actions Status](https://github.com/lukevella/rallly/actions/workflows/ci.yml/badge.svg)](https://github.com/lukevella/rallly/actions)
 [![Crowdin](https://badges.crowdin.net/rallly/localized.svg)](https://crowdin.com/project/rallly)
@@ -19,6 +19,12 @@
 <img src="./assets/images/screenshot.png" alt="A Rallly poll showing participants' availability across four time slots" />
 
 Rallly is an open-source scheduling tool that helps you find the best date and time to meet. Create a poll with a few options, share the link, and let your participants vote on when they're available. No more back-and-forth emails.
+
+## 🔐 Authentik
+
+Sign-in on this instance goes through Authentik over OpenID Connect.
+
+**[Authentification OIDC via Authentik →](docs/authentification-oidc-authentik.md)**
 
 ## ✨ Features
 
