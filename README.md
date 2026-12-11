@@ -1,3 +1,89 @@
+# Projet Dev avec Docker (M2) : Rallly + Authentik
+
+Fork de Rallly avec reverse proxy, SSO Authentik (OIDC), CI et déploiement Docker.
+Équipe : Enzo (infrastructure, CI/CD), Hugo (Authentik), Bénédict (features).
+
+## Démarrer en local (environnement de lab)
+
+Le lab reproduit en une commande les mêmes briques que le serveur, pour tester
+sur un poste. Ce n'est pas une copie de la configuration du serveur : celle-ci
+est dans [`infra/serveur/`](infra/serveur/) et `docker-compose.prod.yml`.
+
+Prérequis : Docker avec Compose v2, le port 8088 libre.
+
+```bash
+git clone https://github.com/lNalator/rallyWithDocker.git
+cd rallyWithDocker
+cp .env.example .env   # puis remplacer les "change-me"
+docker compose -f docker-compose.stack.yml up -d
+```
+
+Le premier démarrage d'Authentik prend quelques minutes : si le test répond 404, attendre et relancer.
+
+| Service | URL |
+|---|---|
+| Rallly | <http://rallly.localhost:8088> |
+| Authentik | <http://auth.localhost:8088> |
+| Mailpit (e-mails) | <http://mail.localhost:8088> |
+
+Vérifier le SSO (Node 24) : `node infra/smoke-test.mjs`.
+Arrêter : `docker compose -f docker-compose.stack.yml down` (ajouter `-v` pour effacer les données).
+
+## Architecture du serveur
+
+```mermaid
+flowchart LR
+  user([Navigateur]) -->|*.nalator.com| cf[Cloudflare]
+  cf -->|tunnel| cfd[cloudflared]
+  subgraph proxy [réseau proxy]
+    cfd --> caddy[Caddy]
+    caddy --> rallly[Rallly]
+    caddy --> ak[Authentik server]
+    caddy --> mail[Mailpit]
+  end
+  subgraph ri [rallly_internal]
+    rallly --> rdb[(Postgres Rallly)]
+    rallly -->|SMTP| mail
+  end
+  subgraph ai [authentik_default]
+    ak --> adb[(Postgres Authentik)]
+    worker[Authentik worker] --> adb
+  end
+```
+
+Volumes : `db-data` (Rallly), `database`, `data`, `certs`, `custom_templates`
+(Authentik), `caddy_data`.
+
+## Local et serveur
+
+| | Lab local | Serveur |
+|---|---|---|
+| Machine | poste du développeur | serveur personnel Fedora CoreOS (au lieu d'une VM Énov), SSH via VPN WireGuard |
+| Stacks | un seul fichier, `docker-compose.stack.yml` | Portainer : `rallly`, `authentik`, `proxy` |
+| Entrée | Caddy en HTTP sur `*.localhost:8088` | tunnel Cloudflare puis Caddy |
+| Image Rallly | `ghcr.io/lnalator/rallywithdocker:main` | variable `RALLLY_IMAGE`, `:staging` par défaut |
+
+## Difficultés rencontrées
+
+- Le lancement initial du projet.
+- La mise en place du serveur privé et des premiers services : reverse proxy, Cloudflare, nom de domaine, Portainer.
+- La mise en place d'Authentik et sa liaison avec Rallly.
+
+## CI/CD
+
+- `ci.yml` : vérification des types, lint, tests unitaires, test de démarrage Docker.
+- `build-image.yml` : à chaque push sur `main`, image publiée sur GHCR (`main` et `sha-…`).
+- Déploiement : dans Portainer, redéployer la stack avec « Re-pull image »
+  (avec `RALLLY_IMAGE` sur le tag `main`, seul tag mobile publié par la CI).
+
+## Documentation
+
+- [Authentik : SSO, policies, invitation, comptes de démo](docs/projet/authentik.md)
+- [Features développées](docs/projet/features.md)
+- [Durcissement, scan et limites](docs/projet/securite.md)
+
+---
+
 <div align="center">
 
 <img src="./assets/images/app-icon.svg" width="96" height="96" alt="" />

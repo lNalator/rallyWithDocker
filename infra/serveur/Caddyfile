@@ -1,0 +1,14 @@
+#Authentik
+http://authentik.nalator.com {
+	reverse_proxy authentik:9000 {
+		header_up X-Forwarded-Proto https
+	}
+}
+
+#Rally
+http://rallly.nalator.com {
+	reverse_proxy rallly-rallly-1:3000
+}
+http://mail.nalator.com {
+	reverse_proxy mailpit:8025
+}

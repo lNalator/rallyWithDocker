@@ -1,5 +1,6 @@
-# Stack Rallly déployée par Portainer (Repository ou Web editor).
-# Les variables viennent de l'onglet "Environment variables" de Portainer.
+# Stack de staging, déployée par Portainer (Repository ou Web editor).
+# Les variables viennent de l'onglet "Environment variables" de Portainer :
+# voir infra/serveur/.env.example.
 # Rallly n'est pas publié : le reverse proxy (Caddy) le joint via le réseau "proxy".
 name: rallly # fixe le nom du projet : sinon il dépendrait du dossier
 
@@ -20,7 +21,7 @@ services:
       retries: 5
 
   rallly:
-    image: ghcr.io/lnalator/rallywithdocker:main
+    image: ${RALLLY_IMAGE:-ghcr.io/lnalator/rallywithdocker:staging}
     restart: unless-stopped
     networks: [internal, proxy]
     depends_on:
@@ -31,11 +32,22 @@ services:
       - SECRET_PASSWORD=${SECRET_PASSWORD:?set SECRET_PASSWORD}
       - NEXT_PUBLIC_BASE_URL=${NEXT_PUBLIC_BASE_URL:?set NEXT_PUBLIC_BASE_URL}
       - SUPPORT_EMAIL=${SUPPORT_EMAIL:-support@example.com}
-      - SMTP_HOST=${SMTP_HOST:-}
-      - SMTP_PORT=${SMTP_PORT:-587}
-      - SMTP_SECURE=${SMTP_SECURE:-false}
-      - SMTP_USER=${SMTP_USER:-}
-      - SMTP_PWD=${SMTP_PWD:-}
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - SMTP_SECURE=false
+      - OIDC_NAME=${OIDC_NAME}
+      - OIDC_DISCOVERY_URL=${OIDC_DISCOVERY_URL}
+      - OIDC_CLIENT_ID=${OIDC_CLIENT_ID}
+      - OIDC_CLIENT_SECRET=${OIDC_CLIENT_SECRET}
+
+  # Capture les mails (inscription, codes de connexion) au lieu de les envoyer.
+  # UI sur le port 8025 via Caddy (réseau "proxy"). Protège-la : MAILPIT_UI_AUTH=user:motdepasse
+  mailpit:
+    image: axllent/mailpit
+    restart: unless-stopped
+    networks: [internal, proxy]
+    environment:
+      - MP_UI_AUTH=${MAILPIT_UI_AUTH:-}
 
 networks:
   internal:

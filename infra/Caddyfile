@@ -1,0 +1,16 @@
+{
+	auto_https off
+}
+
+http://rallly.localhost:8088 {
+	reverse_proxy rallly:3000
+}
+
+http://auth.localhost:8088 {
+	reverse_proxy authentik:9000
+}
+
+# boîte mail de lab : tous les e-mails envoyés par Rallly arrivent ici
+http://mail.localhost:8088 {
+	reverse_proxy mailpit:8025
+}

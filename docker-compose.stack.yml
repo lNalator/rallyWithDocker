@@ -1,0 +1,133 @@
+# Stack complète en local : Caddy, Rallly, Authentik (SSO OIDC) et Mailpit.
+#   cp .env.example .env && docker compose -f docker-compose.stack.yml up -d
+# Rallly : http://rallly.localhost:8088  Authentik : http://auth.localhost:8088
+# Seul Caddy publie un port. Les bases sont sur des réseaux internes.
+name: rallly-stack
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+
+x-authentik: &authentik
+  <<: *hardening
+  image: ghcr.io/goauthentik/server:2026.8.5
+  shm_size: 512mb
+  environment:
+    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?copier .env.example en .env}
+    AUTHENTIK_POSTGRESQL__HOST: authentik_db
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__USER: authentik
+    AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_DB_PASSWORD:?}
+    AUTHENTIK_BOOTSTRAP_EMAIL: admin@example.com
+    AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD:?}
+    # lus par infra/authentik/rallly.yaml
+    OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
+    DEMO_PASSWORD: ${DEMO_PASSWORD:?}
+  volumes:
+    - authentik-data:/data
+    - ./infra/authentik:/blueprints/custom:ro
+  depends_on:
+    authentik_db:
+      condition: service_healthy
+
+services:
+  caddy:
+    <<: *hardening
+    image: caddy:2-alpine
+    ports:
+      - "127.0.0.1:8088:8088"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      proxy:
+        # les conteneurs joignent les mêmes URLs que le navigateur (issuer OIDC)
+        aliases: [rallly.localhost, auth.localhost, mail.localhost]
+
+  rallly:
+    <<: *hardening
+    image: ${RALLLY_IMAGE:-ghcr.io/lnalator/rallywithdocker:main}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        - SELF_HOSTED=true
+    cap_drop: [ALL]
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:?}@rallly_db/rallly
+      SECRET_PASSWORD: ${SECRET_PASSWORD:?}
+      NEXT_PUBLIC_BASE_URL: http://rallly.localhost:8088
+      SUPPORT_EMAIL: support@example.com
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      OIDC_NAME: Authentik
+      OIDC_DISCOVERY_URL: http://auth.localhost:8088/application/o/rallly/.well-known/openid-configuration
+      OIDC_CLIENT_ID: rallly
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
+    depends_on:
+      rallly_db:
+        condition: service_healthy
+    networks: [rallly_internal, proxy]
+
+  rallly_db:
+    <<: *hardening
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: rallly
+    volumes:
+      - rallly-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [rallly_internal]
+
+  mailpit:
+    <<: *hardening
+    image: axllent/mailpit
+    networks: [proxy]
+
+  authentik_db:
+    <<: *hardening
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: authentik
+      POSTGRES_DB: authentik
+      POSTGRES_PASSWORD: ${AUTHENTIK_DB_PASSWORD:?}
+    volumes:
+      - authentik-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authentik -d authentik"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [authentik_internal]
+
+  authentik_server:
+    <<: *authentik
+    command: server
+    networks:
+      proxy:
+        aliases: [authentik]
+      authentik_internal:
+
+  # sans /var/run/docker.sock ni user root : aucun outpost Docker n'est utilisé
+  authentik_worker:
+    <<: *authentik
+    command: worker
+    networks: [authentik_internal]
+
+networks:
+  proxy:
+  rallly_internal:
+    internal: true
+  authentik_internal:
+    internal: true
+
+volumes:
+  rallly-db:
+  authentik-db:
+  authentik-data:
