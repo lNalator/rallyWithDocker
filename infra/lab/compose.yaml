@@ -1,5 +1,6 @@
 # Stack complète en local : Caddy, Rallly, Authentik (SSO OIDC) et Mailpit.
-#   cp .env.example .env && docker compose -f docker-compose.stack.yml up -d
+#   cp infra/lab/.env.example infra/lab/.env
+#   docker compose -f infra/lab/compose.yaml up -d
 # Rallly : http://rallly.localhost:8088  Authentik : http://auth.localhost:8088
 # Seul Caddy publie un port. Les bases sont sur des réseaux internes.
 name: rallly-stack
@@ -14,19 +15,19 @@ x-authentik: &authentik
   image: ghcr.io/goauthentik/server:2026.8.5
   shm_size: 512mb
   environment:
-    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?copier .env.example en .env}
+    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?copier infra/lab/.env.example en infra/lab/.env}
     AUTHENTIK_POSTGRESQL__HOST: authentik_db
     AUTHENTIK_POSTGRESQL__NAME: authentik
     AUTHENTIK_POSTGRESQL__USER: authentik
     AUTHENTIK_POSTGRESQL__PASSWORD: ${AUTHENTIK_DB_PASSWORD:?}
     AUTHENTIK_BOOTSTRAP_EMAIL: admin@example.com
     AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD:?}
-    # lus par infra/authentik/rallly.yaml
+    # lus par authentik/rallly.yaml
     OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
     DEMO_PASSWORD: ${DEMO_PASSWORD:?}
   volumes:
     - authentik-data:/data
-    - ./infra/authentik:/blueprints/custom:ro
+    - ./authentik:/blueprints/custom:ro
   depends_on:
     authentik_db:
       condition: service_healthy
@@ -38,7 +39,7 @@ services:
     ports:
       - "127.0.0.1:8088:8088"
     volumes:
-      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
     networks:
       proxy:
         # les conteneurs joignent les mêmes URLs que le navigateur (issuer OIDC)
@@ -48,7 +49,7 @@ services:
     <<: *hardening
     image: ${RALLLY_IMAGE:-ghcr.io/lnalator/rallywithdocker:main}
     build:
-      context: .
+      context: ../..
       dockerfile: apps/web/Dockerfile
       args:
         - SELF_HOSTED=true

@@ -5,7 +5,7 @@ Fork de Rallly avec reverse proxy, SSO Authentik (OIDC), CI et déploiement Dock
 
 ## Démarrer en local (environnement de lab)
 
-Le lab reproduit en une commande les mêmes briques que le serveur, pour tester
+Le lab, dans [`infra/lab/`](infra/lab/), reproduit en une commande les mêmes briques que le serveur, pour tester
 sur un poste. Ce n'est pas une copie de la configuration du serveur : celle-ci
 est dans [`infra/serveur/`](infra/serveur/) et `docker-compose.prod.yml`.
 
@@ -14,8 +14,8 @@ Prérequis : Docker avec Compose v2, le port 8088 libre.
 ```bash
 git clone https://github.com/lNalator/rallyWithDocker.git
 cd rallyWithDocker
-cp .env.example .env   # puis remplacer les "change-me"
-docker compose -f docker-compose.stack.yml up -d
+cp infra/lab/.env.example infra/lab/.env   # puis remplacer les "change-me"
+docker compose -f infra/lab/compose.yaml up -d
 ```
 
 Le premier démarrage d'Authentik prend quelques minutes : si le test répond 404, attendre et relancer.
@@ -26,8 +26,8 @@ Le premier démarrage d'Authentik prend quelques minutes : si le test répond 40
 | Authentik | <http://auth.localhost:8088> |
 | Mailpit (e-mails) | <http://mail.localhost:8088> |
 
-Vérifier le SSO (Node 24) : `node infra/smoke-test.mjs`.
-Arrêter : `docker compose -f docker-compose.stack.yml down` (ajouter `-v` pour effacer les données).
+Vérifier le SSO (Node 24) : `node infra/lab/smoke-test.mjs`.
+Arrêter : `docker compose -f infra/lab/compose.yaml down` (ajouter `-v` pour effacer les données).
 
 ## Architecture du serveur
 
@@ -59,7 +59,7 @@ Volumes : `db-data` (Rallly), `database`, `data`, `certs`, `custom_templates`
 | | Lab local | Serveur |
 |---|---|---|
 | Machine | poste du développeur | serveur personnel Fedora CoreOS (au lieu d'une VM Énov), SSH via VPN WireGuard |
-| Stacks | un seul fichier, `docker-compose.stack.yml` | Portainer : `rallly`, `authentik`, `proxy` |
+| Stacks | un seul fichier, `infra/lab/compose.yaml` | Portainer : `rallly`, `authentik`, `proxy` |
 | Entrée | Caddy en HTTP sur `*.localhost:8088` | tunnel Cloudflare puis Caddy |
 | Image Rallly | `ghcr.io/lnalator/rallywithdocker:main` | variable `RALLLY_IMAGE`, `:staging` par défaut |
 

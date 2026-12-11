@@ -41,10 +41,10 @@ Les identifiants de démo sont transmis au formateur en privé.
 ## Lab local
 
 Environnement de test, distinct du serveur : il est créé par le blueprint
-[`infra/authentik/rallly.yaml`](../../infra/authentik/rallly.yaml).
+[`infra/lab/authentik/rallly.yaml`](../../infra/lab/authentik/rallly.yaml).
 Administration : <http://auth.localhost:8088>, compte `akadmin`, mot de passe
 `AUTHENTIK_BOOTSTRAP_PASSWORD` du `.env`.
 
 - Provider : client confidentiel `rallly`, `authorization_code` et `refresh_token`, redirect URI `http://rallly.localhost:8088/api/auth/callback/oidc`.
 - Groupes : `rally Users` (lié à l'application, accès accordé), `rally Externes` (non lié, accès refusé).
-- Comptes : `test-user-1` et `test-user-2`, mot de passe `DEMO_PASSWORD` du `.env`.
+- Comptes : `test-user-1` et `test-user-2`, mot de passe `DEMO_PASSWORD` du `infra/lab/.env`.

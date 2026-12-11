@@ -1,11 +1,11 @@
-// Vérifie le SSO de docker-compose.stack.yml : node infra/smoke-test.mjs
+// Vérifie le SSO du lab : node infra/lab/smoke-test.mjs
 // test-user-1 obtient une session Rallly, test-user-2 est refusé par Authentik.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import http from "node:http";
 
 const env = Object.fromEntries(
-  readFileSync(".env", "utf8")
+  readFileSync(new URL(".env", import.meta.url), "utf8")
     .split(/\r?\n/)
     .filter((line) => /^\w+=/.test(line))
     .map((line) => line.split(/=(.*)/s).slice(0, 2)),

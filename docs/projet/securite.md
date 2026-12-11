@@ -16,7 +16,7 @@
 - `no-new-privileges` sur tous les services, `cap_drop: ALL` sur Rallly.
 - Seul Caddy publie un port, lié à `127.0.0.1`.
 - Worker Authentik sans `docker.sock` ni utilisateur root.
-- Secrets dans `.env` (ignoré par git), modèle dans `.env.example`.
+- Secrets dans `infra/lab/.env` (ignoré par git), modèle dans `infra/lab/.env.example`.
 
 ## Scan de l'image
 
