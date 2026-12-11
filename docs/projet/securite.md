@@ -36,4 +36,4 @@ docker run --rm aquasec/trivy image --severity HIGH,CRITICAL ghcr.io/lnalator/ra
 - Mailpit capture les e-mails et ne les délivre pas.
 - Images tierces suivies par tag, non épinglées par digest.
 - Serveur personnel à la place d'une VM Énov, administré en SSH par un tunnel WireGuard.
-- Déploiement manuel dans Portainer (« Re-pull image ») après la publication sur GHCR.
+- Le redéploiement automatique impose une API Portainer joignable depuis GitHub, protégée par Cloudflare Access et un jeton Portainer, gardés dans les secrets du dépôt.

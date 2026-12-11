@@ -1,6 +1,7 @@
 name: Build image
-# Construit l'image et la publie sur GHCR. Le déploiement se fait dans Portainer
-# (stack "rallly", avec "Re-pull image" pour récupérer la dernière image).
+# Construit l'image, la publie sur GHCR puis redéploie la stack "rallly" de Portainer.
+# Secrets du dépôt : PORTAINER_URL, PORTAINER_API_KEY, CF_ACCESS_CLIENT_ID,
+# CF_ACCESS_CLIENT_SECRET. Variable du dépôt : PROD_STACK_ID.
 on:
   push:
     branches: [main]
@@ -38,3 +39,34 @@ jobs:
             ${{ env.IMAGE }}:sha-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    name: Redéploiement Portainer
+    needs: image
+    if: github.ref == 'refs/heads/main'
+    # Portainer est joint via son domaine, protégé par Cloudflare Access
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Redéployer la stack rallly
+        env:
+          PORTAINER_URL: ${{ secrets.PORTAINER_URL }}
+          PORTAINER_API_KEY: ${{ secrets.PORTAINER_API_KEY }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          STACK_ID: ${{ vars.PROD_STACK_ID }}
+        run: |
+          # Relit la stack telle qu'elle est dans Portainer (compose + variables), puis la redéploie en re-téléchargeant l'image
+          api() {
+            curl -fsS --retry 3 \
+              -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+              -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+              -H "X-API-Key: $PORTAINER_API_KEY" "$@"
+          }
+          STACK=$(api "$PORTAINER_URL/api/stacks/$STACK_ID")
+          ENDPOINT=$(echo "$STACK" | jq -r .EndpointId)
+          FILE=$(api "$PORTAINER_URL/api/stacks/$STACK_ID/file" | jq -r .StackFileContent)
+          jq -n --arg f "$FILE" --argjson env "$(echo "$STACK" | jq '.Env // []')" \
+            '{stackFileContent: $f, env: $env, prune: true, pullImage: true}' \
+            | api -X PUT -H "Content-Type: application/json" -d @- \
+              "$PORTAINER_URL/api/stacks/$STACK_ID?endpointId=$ENDPOINT" > /dev/null
+          echo "Stack $STACK_ID redéployée"

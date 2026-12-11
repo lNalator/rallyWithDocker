@@ -73,8 +73,9 @@ Volumes : `db-data` (Rallly), `database`, `data`, `certs`, `custom_templates`
 
 - `ci.yml` : vérification des types, lint, tests unitaires, test de démarrage Docker.
 - `build-image.yml` : à chaque push sur `main`, image publiée sur GHCR (`main` et `sha-…`).
-- Déploiement : dans Portainer, redéployer la stack avec « Re-pull image »
-  (avec `RALLLY_IMAGE` sur le tag `main`, seul tag mobile publié par la CI).
+- Déploiement : `build-image.yml` redéploie ensuite la stack par l'API Portainer, avec « Re-pull image »
+  (`RALLLY_IMAGE` sur le tag `main`, seul tag mobile publié par la CI). Secrets du dépôt :
+  `PORTAINER_URL`, `PORTAINER_API_KEY`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` ; variable : `PROD_STACK_ID`.
 
 ## Documentation
 
